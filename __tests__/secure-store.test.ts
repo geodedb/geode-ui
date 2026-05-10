@@ -332,9 +332,10 @@ test('S4: tampered ciphertext fails MAC and yields empty doc on read', async () 
     await seedStore.flushSync()
   }
   // Tamper: flip a bit in the ciphertext field.
-  const raw = JSON.parse(
-    await fs.readFile(filePath, 'utf8')
-  ) as Record<string, unknown>
+  const raw = JSON.parse(await fs.readFile(filePath, 'utf8')) as Record<
+    string,
+    unknown
+  >
   const tampered = Buffer.from(raw.ciphertext as string, 'base64')
   tampered[0] = (tampered[0]! ^ 0x01) & 0xff
   raw.ciphertext = tampered.toString('base64')
@@ -404,9 +405,10 @@ test('S4: legacy {encrypted} envelope is migrated to v2 on next write', async ()
   await store.flushSync()
 
   // The on-disk envelope is now v2.
-  const raw = JSON.parse(
-    await fs.readFile(filePath, 'utf8')
-  ) as Record<string, unknown>
+  const raw = JSON.parse(await fs.readFile(filePath, 'utf8')) as Record<
+    string,
+    unknown
+  >
   expect(raw.v).toBe(2)
   expect(raw.encrypted).toBeUndefined()
   expect(typeof raw.ciphertext).toBe('string')

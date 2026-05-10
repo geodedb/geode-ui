@@ -54,9 +54,9 @@ describe('safeReadPemFile (S3 — pickPemFile TOCTOU + symlink + cap)', () => {
       // 4 KB body, cap of 1 KB → must reject without ever reading bytes.
       const body = `${PEM_HEADER}\n${'A'.repeat(4096)}\n${PEM_FOOTER}\n`
       await fs.writeFile(file, body, 'utf8')
-      await expect(
-        safeReadPemFile(file, { maxBytes: 1024 })
-      ).rejects.toThrow(/too large/i)
+      await expect(safeReadPemFile(file, { maxBytes: 1024 })).rejects.toThrow(
+        /too large/i
+      )
     } finally {
       await fs.rm(dir, { recursive: true })
     }
@@ -267,9 +267,7 @@ describe('sanitizeConnections (S8 — geode:store-connections input)', () => {
   })
 
   test('rejects non-object element', () => {
-    expect(
-      sanitizeConnections(['not-an-object'] as unknown, opts)
-    ).toBeNull()
+    expect(sanitizeConnections(['not-an-object'] as unknown, opts)).toBeNull()
     expect(sanitizeConnections([null] as unknown, opts)).toBeNull()
   })
 
