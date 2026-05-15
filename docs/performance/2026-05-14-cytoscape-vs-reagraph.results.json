@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-05-15T13:29:21.884Z",
-  "commit": "0d1cfc4",
+  "generatedAt": "2026-05-15T14:24:55.050Z",
+  "commit": "unknown",
   "sampleWindowMs": 5000,
   "records": [
     {
       "renderer": "cytoscape",
       "n": 500,
       "tier": "small",
-      "firstPaintMs": 3171,
-      "firstInteractiveMs": 1262.1999998092651,
-      "layoutMs": 66.69999980926514,
+      "firstPaintMs": 3177,
+      "firstInteractiveMs": 1280.0999999046326,
+      "layoutMs": 68.2999997138977,
       "samples": [
         {
-          "fps": 59.5,
+          "fps": 65.6,
           "mem": 10000000,
           "elapsed": 0
         },
@@ -22,19 +22,19 @@
           "elapsed": 816
         },
         {
-          "fps": 60,
+          "fps": 55,
           "mem": 10000000,
           "elapsed": 1016
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 1233
+          "elapsed": 1216
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 1433
+          "elapsed": 1416
         },
         {
           "fps": 60,
@@ -49,37 +49,37 @@
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 2050
+          "elapsed": 2033
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 2250
+          "elapsed": 2233
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 2450
+          "elapsed": 2433
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 2650
+          "elapsed": 2633
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 2850
+          "elapsed": 2849
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 3050
+          "elapsed": 3049
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 3250
+          "elapsed": 3266
         },
         {
           "fps": 60,
@@ -94,37 +94,37 @@
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 3866
+          "elapsed": 3883
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 4066
+          "elapsed": 4083
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 4266
+          "elapsed": 4299
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 4483
+          "elapsed": 4499
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 4700
+          "elapsed": 4699
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 4900
+          "elapsed": 4899
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 5100
+          "elapsed": 5116
         },
         {
           "fps": 60,
@@ -149,41 +149,41 @@
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6133
+          "elapsed": 6116
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6333
+          "elapsed": 6316
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6533
+          "elapsed": 6516
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6733
+          "elapsed": 6716
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6949
+          "elapsed": 6916
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 7149
+          "elapsed": 7133
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 7349
+          "elapsed": 7333
         }
       ],
-      "avgFps": 58.36,
-      "p5Fps": 59.5,
+      "avgFps": 58.4,
+      "p5Fps": 55,
       "peakHeapBytes": 10000000,
       "cacheHitRate": 0,
       "usedWorker": false
@@ -192,153 +192,143 @@
       "renderer": "cytoscape",
       "n": 2000,
       "tier": "mid",
-      "firstPaintMs": 3113,
-      "firstInteractiveMs": 2284,
-      "layoutMs": 237.59999990463257,
+      "firstPaintMs": 3107,
+      "firstInteractiveMs": 2366.0999999046326,
+      "layoutMs": 253.5,
       "samples": [
         {
-          "fps": 60,
+          "fps": 64.7,
           "mem": 10000000,
           "elapsed": 0
         },
         {
-          "fps": 65.9,
+          "fps": 1.2,
           "mem": 10000000,
-          "elapsed": -7539
+          "elapsed": 2517
         },
         {
-          "fps": 1.6,
+          "fps": 50.8,
           "mem": 10000000,
-          "elapsed": -5072
-        },
-        {
-          "fps": 45,
-          "mem": 10000000,
-          "elapsed": -4872
+          "elapsed": 2734
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -4672
+          "elapsed": 2934
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -4472
+          "elapsed": 3134
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -4255
+          "elapsed": 3350
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -4055
+          "elapsed": 3567
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -3855
+          "elapsed": 3784
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -3655
+          "elapsed": 3984
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -3455
+          "elapsed": 4184
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -3255
+          "elapsed": 4400
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -3039
+          "elapsed": 4617
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -2822
+          "elapsed": 4834
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -2622
+          "elapsed": 5050
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -2422
+          "elapsed": 5250
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -2222
+          "elapsed": 5450
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -2022
+          "elapsed": 5650
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -1822
+          "elapsed": 5850
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -1606
+          "elapsed": 6050
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -1405
+          "elapsed": 6250
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -1189
+          "elapsed": 6450
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -989
+          "elapsed": 6650
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -772
+          "elapsed": 6850
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -572
+          "elapsed": 7067
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -372
+          "elapsed": 7283
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": -172
-        },
-        {
-          "fps": 60,
-          "mem": 10000000,
-          "elapsed": 28
+          "elapsed": 7483
         }
       ],
-      "avgFps": 57.59,
-      "p5Fps": 45,
+      "avgFps": 57.57,
+      "p5Fps": 50.8,
       "peakHeapBytes": 10000000,
       "cacheHitRate": 0,
       "usedWorker": false
@@ -347,72 +337,72 @@
       "renderer": "cytoscape",
       "n": 5000,
       "tier": "large",
-      "firstPaintMs": 3110,
-      "firstInteractiveMs": 4291.699999809265,
-      "layoutMs": 555.3000001907349,
+      "firstPaintMs": 3117,
+      "firstInteractiveMs": 4314.900000095367,
+      "layoutMs": 576.6999998092651,
       "samples": [
         {
-          "fps": 67.6,
+          "fps": 66.8,
           "mem": 10000000,
           "elapsed": 0
         },
         {
           "fps": 0.7,
           "mem": 10000000,
-          "elapsed": 5383
+          "elapsed": 5433
         },
         {
-          "fps": 35,
+          "fps": 36.9,
           "mem": 10000000,
-          "elapsed": 5583
-        },
-        {
-          "fps": 60,
-          "mem": 10000000,
-          "elapsed": 5783
+          "elapsed": 5649
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 5983
+          "elapsed": 5849
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6200
+          "elapsed": 6066
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6400
+          "elapsed": 6266
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6600
+          "elapsed": 6483
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 6800
+          "elapsed": 6699
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 7000
+          "elapsed": 6899
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 7217
+          "elapsed": 7099
         },
         {
           "fps": 60,
           "mem": 10000000,
-          "elapsed": 7433
+          "elapsed": 7316
+        },
+        {
+          "fps": 60,
+          "mem": 10000000,
+          "elapsed": 7516
         }
       ],
-      "avgFps": 53.61,
+      "avgFps": 53.7,
       "p5Fps": 0.7,
       "peakHeapBytes": 10000000,
       "cacheHitRate": 0,
@@ -422,22 +412,22 @@
       "renderer": "cytoscape",
       "n": 10000,
       "tier": "large",
-      "firstPaintMs": 3121,
-      "firstInteractiveMs": 7844.099999904633,
-      "layoutMs": 1120.0999999046326,
+      "firstPaintMs": 3110,
+      "firstInteractiveMs": 7902.299999713898,
+      "layoutMs": 1134.7999997138977,
       "samples": [
         {
-          "fps": 64.1,
+          "fps": 62.1,
           "mem": 10000000,
           "elapsed": 0
         },
         {
           "fps": 0.4,
           "mem": 10000000,
-          "elapsed": 10449
+          "elapsed": 10483
         }
       ],
-      "avgFps": 32.25,
+      "avgFps": 31.25,
       "p5Fps": 0.4,
       "peakHeapBytes": 10000000,
       "cacheHitRate": 0,
@@ -447,18 +437,18 @@
       "renderer": "reagraph",
       "n": 500,
       "tier": "small",
-      "firstPaintMs": 3097,
+      "firstPaintMs": 3099,
       "firstInteractiveMs": 0,
       "layoutMs": 0,
       "samples": [
         {
-          "fps": 45.6,
+          "fps": 42.8,
           "mem": 10000000,
           "elapsed": 0
         }
       ],
-      "avgFps": 45.6,
-      "p5Fps": 45.6,
+      "avgFps": 42.8,
+      "p5Fps": 42.8,
       "peakHeapBytes": 10000000,
       "cacheHitRate": 0,
       "usedWorker": false
@@ -481,7 +471,7 @@
       "renderer": "reagraph",
       "n": 5000,
       "tier": "large",
-      "firstPaintMs": 3112,
+      "firstPaintMs": 3110,
       "firstInteractiveMs": 0,
       "layoutMs": 0,
       "samples": [],
@@ -495,7 +485,7 @@
       "renderer": "reagraph",
       "n": 10000,
       "tier": "large",
-      "firstPaintMs": 3112,
+      "firstPaintMs": 3110,
       "firstInteractiveMs": 0,
       "layoutMs": 0,
       "samples": [],
