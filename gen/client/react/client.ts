@@ -43,7 +43,7 @@ export type APIKeySigningResult = {
 
 export type ClientConfig = {
   baseUrl: string;
-  bearerToken?: string | (() => string | null | undefined | Promise<string | null | undefined>);
+  bearerToken?: string;
   apiKeySigner?: (input: APIKeySigningInput) => Promise<APIKeySigningResult> | APIKeySigningResult;
   headers?: Record<string, string>;
   fetchImpl?: typeof fetch;
@@ -51,14 +51,6 @@ export type ClientConfig = {
   wsProtocols?: Record<string, string[]>;
   wsOrigin?: string;
 };
-
-async function resolveBearerToken(value: ClientConfig["bearerToken"]): Promise<string> {
-  if (value === undefined || value === null) {
-    return "";
-  }
-  const resolved = typeof value === "function" ? await value() : value;
-  return resolved ?? "";
-}
 
 export interface MessageStream<T> {
   close(): void;
@@ -402,10 +394,7 @@ function joinURLPath(basePath: string, path: string): string {
 }
 
 function utf8Bytes(value: string): ArrayBuffer {
-  const encoded = new TextEncoder().encode(value);
-  const buffer = new ArrayBuffer(encoded.byteLength);
-  new Uint8Array(buffer).set(encoded);
-  return buffer;
+  return new TextEncoder().encode(value).buffer;
 }
 
 function normalizeBaseURL(baseUrl: string): string {
@@ -471,12 +460,10 @@ function sanitizeAuthValue(name: string, value: string): string {
 function bearerTokenFromAuthorization(authorization: string): string {
   const trimmed = sanitizeAuthValue("authorization", authorization);
   const parts = trimmed.split(/\s+/);
-  const scheme = parts[0];
-  const token = parts[1];
-  if (parts.length !== 2 || scheme === undefined || token === undefined || scheme.toLowerCase() !== "bearer") {
+  if (parts.length != 2 || parts[0].toLowerCase() !== "bearer") {
     throw new Error("authorization must use Bearer token format");
   }
-  return sanitizeAuthValue("authorization token", token);
+  return sanitizeAuthValue("authorization token", parts[1]);
 }
 
 function encodeWSAuthProtocol(kind: string, value: string): string {
@@ -633,12 +620,11 @@ async function applyHTTPAuth(
     return;
   }
   if (mode === "jwt") {
-    const token = await resolveBearerToken(config.bearerToken);
-    if (!token) {
+    if (!config.bearerToken) {
       throw new Error("missing bearer token");
     }
     if (!headers.has("Authorization")) {
-      headers.set("Authorization", `Bearer ${token}`);
+      headers.set("Authorization", `Bearer ${config.bearerToken}`);
     }
     return;
   }
@@ -726,9 +712,7 @@ function createBinarySocket(socket: WebSocket): BinarySocket {
   return {
     socket,
     send(value: Uint8Array) {
-      // TS 5.7+ narrowed WebSocket.send(); widen Uint8Array<ArrayBufferLike>
-      // to the accepted BufferSource shape.
-      socket.send(value as unknown as BufferSource);
+      socket.send(value);
     },
     close() {
       socket.removeEventListener("message", listener as EventListener);
@@ -901,8 +885,7 @@ export class GenAPIClient {
     }
     const envelope = (await response.json()) as GraphQLEnvelope;
     if (envelope.errors && envelope.errors.length > 0) {
-      const firstError = envelope.errors[0];
-      throw new Error(firstError ? firstError.message : "graphql error");
+      throw new Error(envelope.errors[0].message);
     }
     return (envelope.data?.[field] ?? null) as T;
   }
@@ -930,11 +913,10 @@ export class GenAPIClient {
         : [];
     const mode = authMode.trim().toLowerCase();
     if (mode === "jwt") {
-      const token = await resolveBearerToken(this.config.bearerToken);
-      if (!token) {
+      if (!this.config.bearerToken) {
         throw new Error("missing bearer token");
       }
-      nextProtocols.push(encodeWSAuthProtocol("bearer", token));
+      nextProtocols.push(encodeWSAuthProtocol("bearer", this.config.bearerToken));
     } else if (mode === "api_key") {
       const signed = await signAPIKey(this.config, "GET", path, new ArrayBuffer(0), "ws");
       nextProtocols.push(encodeWSAuthProtocol("sig", bearerTokenFromAuthorization(signed.authorization)));

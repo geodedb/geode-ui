@@ -19,7 +19,7 @@ func (v AssignRoleReq) Valid() error {
 
 // AuditList generated from config schema
 type AuditList struct {
-	Entries []jsontext.Value `json:"entries" genapi:"entries"`
+	// Entries omitted (array missing items definition)
 }
 
 // Valid validates AuditList fields against schema constraints.
@@ -98,7 +98,7 @@ func (v BackupInfo) Valid() error {
 
 // BackupList generated from config schema
 type BackupList struct {
-	Backups []jsontext.Value `json:"backups" genapi:"backups"`
+	// Backups omitted (array missing items definition)
 }
 
 // Valid validates BackupList fields against schema constraints.
@@ -327,7 +327,7 @@ func (v MigrationRunResp) Valid() error {
 
 // MigrationStatus generated from config schema
 type MigrationStatus struct {
-	Applied []jsontext.Value `json:"applied" genapi:"applied"`
+	// Applied omitted (array missing items definition)
 	Pending []string `json:"pending" genapi:"pending"`
 }
 
@@ -405,7 +405,7 @@ func (v PolicyCreateReq) Valid() error {
 
 // PolicyList generated from config schema
 type PolicyList struct {
-	Policies []jsontext.Value `json:"policies" genapi:"policies"`
+	// Policies omitted (array missing items definition)
 }
 
 // Valid validates PolicyList fields against schema constraints.
@@ -462,7 +462,7 @@ type QueryResp struct {
 	ElapsedMs int64 `json:"elapsed_ms" genapi:"elapsed_ms"`
 	GraphSummary jsontext.Value `json:"graph_summary" genapi:"graph_summary"`
 	RowCount int64 `json:"row_count" genapi:"row_count"`
-	Rows []jsontext.Value `json:"rows" genapi:"rows"`
+	// Rows omitted (unsupported array item type: array)
 }
 
 // Valid validates QueryResp fields against schema constraints.
@@ -475,13 +475,13 @@ func (v QueryResp) Valid() error {
 // QueryStreamMsg generated from config schema
 type QueryStreamMsg struct {
 	Code string `json:"code" genapi:"code"`
-	Columns []jsontext.Value `json:"columns" genapi:"columns"`
+	// Columns omitted (array missing items definition)
 	ElapsedMs int64 `json:"elapsed_ms" genapi:"elapsed_ms"`
 	Graph string `json:"graph" genapi:"graph"`
 	Kind string `json:"kind" genapi:"kind"`
 	Message string `json:"message" genapi:"message"`
 	Params jsontext.Value `json:"params" genapi:"params"`
-	Row []jsontext.Value `json:"row" genapi:"row"`
+	// Row omitted (array missing items definition)
 	RowCount int64 `json:"row_count" genapi:"row_count"`
 	Statement string `json:"statement" genapi:"statement"`
 }
@@ -554,7 +554,7 @@ func (v RoleCreateReq) Valid() error {
 
 // RoleList generated from config schema
 type RoleList struct {
-	Roles []jsontext.Value `json:"roles" genapi:"roles"`
+	// Roles omitted (array missing items definition)
 }
 
 // Valid validates RoleList fields against schema constraints.
@@ -657,7 +657,7 @@ func (v UserCreateReq) Valid() error {
 
 // UserList generated from config schema
 type UserList struct {
-	Users []jsontext.Value `json:"users" genapi:"users"`
+	// Users omitted (array missing items definition)
 }
 
 // Valid validates UserList fields against schema constraints.

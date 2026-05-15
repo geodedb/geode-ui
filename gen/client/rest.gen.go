@@ -13,12 +13,6 @@ import (
 	"geodedb.com/geode-ui/gen/types"
 )
 
-// maxRESTResponseBytes caps the number of bytes the generated client
-// reads from any server response (both success and error paths). An
-// attacker-controlled server cannot force the client to buffer an
-// arbitrarily large body. (PERF-0015.)
-const maxRESTResponseBytes = 10 * 1024 * 1024 // 10 MiB
-
 // HTTPError captures a non-2xx response from a generated REST endpoint.
 type HTTPError struct {
 	StatusCode int
@@ -111,14 +105,8 @@ func buildRESTBody(mode string, payload map[string]any) (httpBody, error) {
 }
 
 func decodeHTTPError(resp *http.Response) error {
-	// Stream the error body through a LimitReader into a bounded
-	// bytes.Buffer. The buffer only grows to min(body_size, cap), so a
-	// rogue server returning an enormous error body cannot exhaust
-	// client memory. (PERF-0015.)
-	var buf bytes.Buffer
-	limited := io.LimitReader(resp.Body, maxRESTResponseBytes)
-	_, _ = io.Copy(&buf, limited)
-	return &HTTPError{StatusCode: resp.StatusCode, Body: buf.Bytes()}
+	body, _ := io.ReadAll(resp.Body)
+	return &HTTPError{StatusCode: resp.StatusCode, Body: body}
 }
 // Audit performs GET /api/v1/audit.
 func (c *Client) Audit(ctx context.Context, req *types.AuditQuery) (*types.AuditList, error) {
@@ -151,9 +139,7 @@ func (c *Client) Audit(ctx context.Context, req *types.AuditQuery) (*types.Audit
 		return nil, nil
 	}
 	var out types.AuditList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -191,9 +177,7 @@ func (c *Client) Login(ctx context.Context, req *types.LoginReq) (*types.LoginRe
 		return nil, nil
 	}
 	var out types.LoginResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -229,9 +213,7 @@ func (c *Client) GetBackups(ctx context.Context, req *types.Empty) (*types.Backu
 		return nil, nil
 	}
 	var out types.BackupList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -269,9 +251,7 @@ func (c *Client) PostBackups(ctx context.Context, req *types.BackupCreateReq) (*
 		return nil, nil
 	}
 	var out types.BackupRef
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -309,9 +289,7 @@ func (c *Client) Cleanup(ctx context.Context, req *types.Empty) (*types.BackupCl
 		return nil, nil
 	}
 	var out types.BackupCleanupResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -347,9 +325,7 @@ func (c *Client) DeleteFile(ctx context.Context, req *types.BackupFileParam) (*t
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -385,9 +361,7 @@ func (c *Client) GetFile(ctx context.Context, req *types.BackupFileParam) (*type
 		return nil, nil
 	}
 	var out types.BackupInfo
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -425,9 +399,7 @@ func (c *Client) Grants(ctx context.Context, req *types.GrantReq) (*types.Empty,
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -465,9 +437,7 @@ func (c *Client) Revoke(ctx context.Context, req *types.GrantReq) (*types.Empty,
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -503,9 +473,7 @@ func (c *Client) Graphs(ctx context.Context, req *types.Empty) (*types.GraphList
 		return nil, nil
 	}
 	var out types.GraphList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -541,9 +509,7 @@ func (c *Client) Constraints(ctx context.Context, req *types.GraphParam) (*types
 		return nil, nil
 	}
 	var out types.ConstraintList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -579,9 +545,7 @@ func (c *Client) EdgeTypes(ctx context.Context, req *types.GraphParam) (*types.E
 		return nil, nil
 	}
 	var out types.EdgeTypeList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -617,9 +581,7 @@ func (c *Client) Indexes(ctx context.Context, req *types.GraphParam) (*types.Ind
 		return nil, nil
 	}
 	var out types.IndexList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -655,9 +617,7 @@ func (c *Client) Labels(ctx context.Context, req *types.GraphParam) (*types.Labe
 		return nil, nil
 	}
 	var out types.LabelList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -693,9 +653,7 @@ func (c *Client) GetMigrations(ctx context.Context, req *types.Empty) (*types.Mi
 		return nil, nil
 	}
 	var out types.MigrationStatus
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -733,9 +691,7 @@ func (c *Client) PostMigrations(ctx context.Context, req *types.MigrationCreateR
 		return nil, nil
 	}
 	var out types.MigrationRef
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -773,9 +729,7 @@ func (c *Client) PostMigrationsRun(ctx context.Context, req *types.Empty) (*type
 		return nil, nil
 	}
 	var out types.MigrationRunResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -813,9 +767,7 @@ func (c *Client) Sign(ctx context.Context, req *types.MigrationParam) (*types.Em
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -851,9 +803,7 @@ func (c *Client) GetPolicies(ctx context.Context, req *types.Empty) (*types.Poli
 		return nil, nil
 	}
 	var out types.PolicyList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -891,9 +841,7 @@ func (c *Client) PostPolicies(ctx context.Context, req *types.PolicyCreateReq) (
 		return nil, nil
 	}
 	var out types.Policy
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -929,9 +877,7 @@ func (c *Client) DeleteName(ctx context.Context, req *types.PolicyParam) (*types
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -967,9 +913,7 @@ func (c *Client) GetName(ctx context.Context, req *types.PolicyParam) (*types.Po
 		return nil, nil
 	}
 	var out types.Policy
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1005,9 +949,7 @@ func (c *Client) Profiles(ctx context.Context, req *types.Empty) (*types.Profile
 		return nil, nil
 	}
 	var out types.ProfileList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1045,9 +987,7 @@ func (c *Client) Query(ctx context.Context, req *types.QueryReq) (*types.QueryRe
 		return nil, nil
 	}
 	var out types.QueryResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1085,9 +1025,7 @@ func (c *Client) Restore(ctx context.Context, req *types.RestoreReq) (*types.Emp
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1123,9 +1061,7 @@ func (c *Client) GetRoles(ctx context.Context, req *types.Empty) (*types.RoleLis
 		return nil, nil
 	}
 	var out types.RoleList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1163,9 +1099,7 @@ func (c *Client) PostApiRoles(ctx context.Context, req *types.RoleCreateReq) (*t
 		return nil, nil
 	}
 	var out types.Role
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1201,9 +1135,7 @@ func (c *Client) DeleteRole(ctx context.Context, req *types.RoleParam) (*types.E
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1239,9 +1171,7 @@ func (c *Client) GetRole(ctx context.Context, req *types.RoleParam) (*types.Role
 		return nil, nil
 	}
 	var out types.Role
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1279,9 +1209,7 @@ func (c *Client) Tx(ctx context.Context, req *types.TxBeginReq) (*types.TxBeginR
 		return nil, nil
 	}
 	var out types.TxBeginResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1319,9 +1247,7 @@ func (c *Client) Commit(ctx context.Context, req *types.TxIDParam) (*types.Empty
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1359,9 +1285,7 @@ func (c *Client) Rollback(ctx context.Context, req *types.TxIDParam) (*types.Emp
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1399,9 +1323,7 @@ func (c *Client) PostTxidRun(ctx context.Context, req *types.TxRunReq) (*types.Q
 		return nil, nil
 	}
 	var out types.QueryResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1437,9 +1359,7 @@ func (c *Client) GetUsers(ctx context.Context, req *types.Empty) (*types.UserLis
 		return nil, nil
 	}
 	var out types.UserList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1477,9 +1397,7 @@ func (c *Client) PostUsers(ctx context.Context, req *types.UserCreateReq) (*type
 		return nil, nil
 	}
 	var out types.User
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1515,9 +1433,7 @@ func (c *Client) DeleteUsername(ctx context.Context, req *types.UsernameParam) (
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1553,9 +1469,7 @@ func (c *Client) GetUsername(ctx context.Context, req *types.UsernameParam) (*ty
 		return nil, nil
 	}
 	var out types.User
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1593,9 +1507,7 @@ func (c *Client) PatchUsername(ctx context.Context, req *types.UserUpdateReq) (*
 		return nil, nil
 	}
 	var out types.User
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1633,9 +1545,7 @@ func (c *Client) Disable(ctx context.Context, req *types.UsernameParam) (*types.
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1673,9 +1583,7 @@ func (c *Client) Enable(ctx context.Context, req *types.UsernameParam) (*types.E
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1713,9 +1621,7 @@ func (c *Client) Password(ctx context.Context, req *types.PasswordChangeReq) (*t
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1751,9 +1657,7 @@ func (c *Client) Permissions(ctx context.Context, req *types.UsernameParam) (*ty
 		return nil, nil
 	}
 	var out types.PermissionList
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1791,9 +1695,7 @@ func (c *Client) PostUsernameRoles(ctx context.Context, req *types.AssignRoleReq
 		return nil, nil
 	}
 	var out types.Empty
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -1829,9 +1731,7 @@ func (c *Client) Healthz(ctx context.Context, req *types.Empty) (*types.HealthRe
 		return nil, nil
 	}
 	var out types.HealthResp
-	// PERF-0015: cap response body before streaming decode so a rogue
-	// server cannot exhaust client memory via oversized payloads.
-	if err := json.UnmarshalRead(io.LimitReader(resp.Body, maxRESTResponseBytes), &out); err != nil {
+	if err := json.UnmarshalRead(resp.Body, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

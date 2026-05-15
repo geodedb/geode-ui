@@ -7,6 +7,7 @@ import (
 	"crypto/sha1" //nolint:gosec // SHA-1 required by RFC 6455 WebSocket handshake
 	"crypto/tls"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -25,22 +26,12 @@ import (
 type Options struct {
 	OriginAllowlist []string
 	CheckOrigin     bool
-	// AllowAnyOrigin opts in to permitting any value of the Origin
-	// request header (including absent). Required by UpgradeStrict to
-	// disable the fail-closed default. Use only for non-browser
-	// surfaces (CLIs, server-to-server callers) where the origin gate
-	// is not the right protection. SEC-0008.
-	AllowAnyOrigin bool
-	// AllowEmptyOrigin opts in to permitting requests with no Origin
-	// header set. Useful for non-browser callers under UpgradeStrict
-	// that nevertheless want a strict allowlist for browsers. SEC-0008.
-	AllowEmptyOrigin bool
-	Protocols        []string // allowed subprotocols; first match is selected
-	MaxFrame         int      // max single frame payload
-	MaxMessage       int      // max reassembled message
-	PingInterval     time.Duration
-	ReadTimeout      time.Duration // per-read deadline; 0 = none
-	WriteTimeout     time.Duration // per-write deadline; 0 = none
+	Protocols       []string // allowed subprotocols; first match is selected
+	MaxFrame        int      // max single frame payload
+	MaxMessage      int      // max reassembled message
+	PingInterval    time.Duration
+	ReadTimeout     time.Duration // per-read deadline; 0 = none
+	WriteTimeout    time.Duration // per-write deadline; 0 = none
 }
 
 // DialOptions controls client-side WebSocket dialing.
@@ -67,28 +58,9 @@ type Conn struct {
 	writeTO            time.Duration
 	allowUnmaskedReads bool
 	maskWrites         bool
-	// ctx is the context associated with this connection. For server-side
-	// upgrades it inherits from the originating *http.Request so handlers
-	// can honor cancellation / deadlines that were attached upstream
-	// (tracing, request-id, auth claims). Falls back to context.Background
-	// when not set (e.g. NewConn for in-memory pipes without an explicit
-	// WithContext).
-	ctx context.Context
 }
 
 const wsGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-
-// RFC 6455 §11.8 frame opcodes. Exposed so callers of ReadMessage /
-// WriteMessage can compare/emit text/binary/control frames without
-// hard-coding magic numbers.
-const (
-	OpContinuation byte = 0x0
-	OpText         byte = 0x1
-	OpBinary       byte = 0x2
-	OpClose        byte = 0x8
-	OpPing         byte = 0x9
-	OpPong         byte = 0xA
-)
 
 func newConn(c net.Conn, br *bufio.Reader, bw *bufio.Writer, opts Options, allowUnmaskedReads, maskWrites bool) *Conn {
 	if br == nil {
@@ -111,17 +83,12 @@ func newConn(c net.Conn, br *bufio.Reader, bw *bufio.Writer, opts Options, allow
 }
 
 // Upgrade performs an RFC6455 upgrade and returns a Conn.
-//
-// Deprecated: Upgrade defaults to fail-open when OriginAllowlist is
-// nil and CheckOrigin is false, which historically caused SEC-0008
-// (cross-origin WS hijack on privileged surfaces). New code MUST use
-// UpgradeStrict, which fails closed unless either OriginAllowlist is
-// non-empty or Options.AllowAnyOrigin is true. The default for the
-// next major version will flip to UpgradeStrict's semantics; until
-// then Upgrade is retained for backward compatibility.
 func Upgrade(w http.ResponseWriter, r *http.Request, opts Options) (*Conn, error) {
-	if err := upgradeHandshakeHeaders(r); err != nil {
-		return nil, err
+	if strings.ToLower(r.Header.Get("Connection")) != "upgrade" || strings.ToLower(r.Header.Get("Upgrade")) != "websocket" {
+		return nil, errors.New("bad upgrade headers")
+	}
+	if strings.TrimSpace(r.Header.Get("Sec-WebSocket-Version")) != "13" {
+		return nil, errors.New("unsupported websocket version")
 	}
 	if opts.CheckOrigin || len(opts.OriginAllowlist) > 0 {
 		orig := strings.TrimSpace(r.Header.Get("Origin"))
@@ -136,82 +103,14 @@ func Upgrade(w http.ResponseWriter, r *http.Request, opts Options) (*Conn, error
 			}
 		}
 		if !ok {
-			return nil, ErrForbiddenOrigin
+			return nil, errors.New("forbidden origin")
 		}
 	}
 originOK:
-	return finishUpgrade(w, r, opts)
-}
-
-// UpgradeStrict is the SEC-0008 fail-closed entry point for RFC 6455
-// upgrades. Unlike Upgrade, the default behavior when OriginAllowlist
-// is empty/nil is to REJECT the request with HTTP 403 and
-// ErrOriginNotAllowed.
-//
-// Origin policy:
-//
-//   - opts.AllowAnyOrigin == true       : every Origin (including absent) is OK.
-//   - len(opts.OriginAllowlist) > 0     : Origin must match the list (case-insensitive)
-//     or be "*". Empty Origin is permitted only
-//     when opts.AllowEmptyOrigin is true.
-//   - both unset                        : ErrOriginNotAllowed (HTTP 403).
-//
-// Privileged surfaces (MCP WS, REST WS, GraphQL WS) MUST use
-// UpgradeStrict. The legacy Upgrade is retained for backward
-// compatibility; a future major version will switch the default.
-func UpgradeStrict(w http.ResponseWriter, r *http.Request, opts Options) (*Conn, error) {
-	if err := upgradeHandshakeHeaders(r); err != nil {
-		return nil, err
-	}
-	if !opts.AllowAnyOrigin {
-		if len(opts.OriginAllowlist) == 0 {
-			http.Error(w, ErrOriginNotAllowed.Error(), http.StatusForbidden)
-			return nil, ErrOriginNotAllowed
-		}
-		orig := strings.TrimSpace(r.Header.Get("Origin"))
-		if orig == "" {
-			if !opts.AllowEmptyOrigin {
-				http.Error(w, ErrOriginNotAllowed.Error(), http.StatusForbidden)
-				return nil, ErrOriginNotAllowed
-			}
-		} else {
-			ok := false
-			for _, o := range opts.OriginAllowlist {
-				if o == "*" || strings.EqualFold(o, orig) {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				http.Error(w, ErrOriginNotAllowed.Error(), http.StatusForbidden)
-				return nil, ErrOriginNotAllowed
-			}
-		}
-	}
-	return finishUpgrade(w, r, opts)
-}
-
-// upgradeHandshakeHeaders validates the static RFC 6455 request
-// headers shared by Upgrade and UpgradeStrict.
-func upgradeHandshakeHeaders(r *http.Request) error {
-	if strings.ToLower(r.Header.Get("Connection")) != "upgrade" || strings.ToLower(r.Header.Get("Upgrade")) != "websocket" {
-		return ErrBadUpgradeHeaders
-	}
-	if strings.TrimSpace(r.Header.Get("Sec-WebSocket-Version")) != "13" {
-		return ErrUnsupportedVersion
-	}
-	return nil
-}
-
-// finishUpgrade performs the post-origin steps of the RFC 6455
-// handshake: subprotocol selection, hijack, accept-key computation,
-// 101 response, ping loop bring-up. Shared by Upgrade and
-// UpgradeStrict so the strict and legacy entry points cannot drift.
-func finishUpgrade(w http.ResponseWriter, r *http.Request, opts Options) (*Conn, error) {
 	chosenProto := chooseSubprotocol(r.Header.Get("Sec-WebSocket-Protocol"), opts.Protocols)
 	hj, ok := w.(http.Hijacker)
 	if !ok {
-		return nil, ErrNoHijack
+		return nil, errors.New("no hijack")
 	}
 	conn, rw, err := hj.Hijack()
 	if err != nil {
@@ -223,7 +122,7 @@ func finishUpgrade(w http.ResponseWriter, r *http.Request, opts Options) (*Conn,
 		_, _ = rw.WriteString("HTTP/1.1 400 Bad Request\r\n\r\n")
 		_ = rw.Flush()
 		_ = conn.Close()
-		return nil, ErrInvalidWebSocketKey
+		return nil, errors.New("invalid websocket key")
 	}
 	accept := computeAccept(key)
 	_, _ = rw.WriteString("HTTP/1.1 101 Switching Protocols\r\n")
@@ -238,7 +137,6 @@ func finishUpgrade(w http.ResponseWriter, r *http.Request, opts Options) (*Conn,
 		return nil, err
 	}
 	c := newConn(conn, rw.Reader, rw.Writer, opts, false, false)
-	c.ctx = r.Context()
 	if opts.PingInterval > 0 {
 		c.pingStop = make(chan struct{})
 		gen.SafeLoop("ws-ping", c.pingStop, func(stop <-chan struct{}) {
@@ -291,7 +189,7 @@ func (c *Conn) ReadMessage() (byte, []byte, error) {
 // WriteMessage writes a single frame for small messages; text requires utf8 validity.
 func (c *Conn) WriteMessage(op byte, payload []byte) error {
 	if op == 0x1 && !utf8.Valid(payload) {
-		return ErrInvalidUTF8
+		return errors.New("utf8 invalid")
 	}
 	if c.writeTO > 0 {
 		_ = c.c.SetWriteDeadline(time.Now().Add(c.writeTO))
@@ -304,30 +202,6 @@ func (c *Conn) MaxMessage() int { return max(1024, c.maxMessage) }
 
 // NetConn exposes the underlying network connection for advanced integrations.
 func (c *Conn) NetConn() net.Conn { return c.c }
-
-// Context returns the context attached to this connection. For server-side
-// upgrades this is the originating *http.Request context, so handlers can
-// observe cancellation/deadlines and read context values (tracing,
-// request-id, auth claims) without needing the original *http.Request.
-// Returns context.Background() when no context has been attached (e.g.
-// NewConn-wrapped pipes without an explicit WithContext call).
-func (c *Conn) Context() context.Context {
-	if c == nil || c.ctx == nil {
-		return context.Background()
-	}
-	return c.ctx
-}
-
-// WithContext attaches ctx to the connection so future Context() calls
-// return it. Intended for callers that build a Conn via NewConn (for
-// pipes, tests) or that want to override the upgrade context with a
-// derived/spanned one before invoking the business handler.
-func (c *Conn) WithContext(ctx context.Context) *Conn {
-	if c != nil {
-		c.ctx = ctx
-	}
-	return c
-}
 
 // Dial establishes a client-side RFC 6455 connection.
 func Dial(ctx context.Context, rawURL string, opts DialOptions) (*Conn, error) {
@@ -459,11 +333,11 @@ func Dial(ctx context.Context, rawURL string, opts DialOptions) (*Conn, error) {
 	}
 	if !strings.EqualFold(strings.TrimSpace(resp.Header.Get("Upgrade")), "websocket") {
 		_ = conn.Close()
-		return nil, ErrHandshakeMissingUpgrade
+		return nil, errors.New("websocket handshake failed: missing upgrade header")
 	}
 	if got := strings.TrimSpace(resp.Header.Get("Sec-WebSocket-Accept")); got != computeAccept(key) {
 		_ = conn.Close()
-		return nil, ErrHandshakeInvalidAccept
+		return nil, errors.New("websocket handshake failed: invalid accept key")
 	}
 
 	return newConn(conn, br, bw, Options{
@@ -592,7 +466,7 @@ func readMessage(br *bufio.Reader, scratch []byte, maxMsg int, allowUnmasked boo
 		}
 		if fin {
 			if opcode == 0x1 && !utf8.Valid(assembled) {
-				return 0, nil, ErrInvalidUTF8
+				return 0, nil, errors.New("utf8 invalid")
 			}
 			return opcode, assembled, nil
 		}
@@ -615,7 +489,7 @@ func readFrame(br *bufio.Reader, scratch []byte, max int, first bool, allowUnmas
 	fin := (b1 & 0x80) != 0
 	rsv := b1 & 0x70
 	if rsv != 0 {
-		return false, 0, nil, ErrReservedBitsSet
+		return false, 0, nil, errors.New("reserved bits set")
 	}
 	op := b1 & 0x0F
 	if op > 0xA {
@@ -623,7 +497,7 @@ func readFrame(br *bufio.Reader, scratch []byte, max int, first bool, allowUnmas
 	}
 	masked := (b2 & 0x80) != 0
 	if !masked && !allowUnmasked {
-		return false, 0, nil, ErrUnmaskedClientFrame
+		return false, 0, nil, errors.New("client frames must be masked")
 	}
 	ln := int(b2 & 0x7F)
 	switch ln {
