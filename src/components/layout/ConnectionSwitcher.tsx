@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 
@@ -44,6 +44,46 @@ export const ConnectionSwitcher: React.FC<Props> = ({ onAddRequested }) => {
   const { connections, activeId, loading } = useConnections()
   const active = useActiveConnection()
   const { disconnect, switchActive } = useAuth()
+  const dropdownRef = useRef<HTMLElement | null>(null)
+
+  // wa-dropdown-item overwrites its own `role` inside its Lit `updated()`
+  // lifecycle — `setAttribute("role", "menuitem")` for a normal item (or
+  // "menuitemcheckbox" for a checkbox item). That update runs AFTER React
+  // applies our JSX role/aria props, so the row present at first paint
+  // keeps "menuitemradio" only by winning the mount-time race; rows added
+  // later (e.g. via connectMore opening a second connection) get clobbered
+  // back to "menuitem" and never surface as the menuitemradio the switcher
+  // and its tests expect. Re-assert the ARIA contract once each item's
+  // component update settles (updateComplete), keyed on the connection set
+  // and active id so it also tracks active-connection switches. Idempotent
+  // and a no-op when there are no rows (loading / empty states).
+  useEffect(() => {
+    const root = dropdownRef.current
+    if (!root) return
+    const prefix = 'connection-row-'
+    const rows = root.querySelectorAll<HTMLElement>(
+      `[data-testid^="${prefix}"]`
+    )
+    rows.forEach((el) => {
+      const id = el.getAttribute('data-testid')?.slice(prefix.length)
+      if (!id) return
+      const conn = connections.get(id)
+      if (!conn) return
+      const apply = (): void => {
+        el.setAttribute('role', 'menuitemradio')
+        el.setAttribute('aria-checked', id === activeId ? 'true' : 'false')
+        el.setAttribute('aria-label', conn.profileName)
+      }
+      const updateComplete = (
+        el as unknown as { updateComplete?: Promise<unknown> }
+      ).updateComplete
+      if (updateComplete && typeof updateComplete.then === 'function') {
+        updateComplete.then(apply).catch(() => undefined)
+      } else {
+        apply()
+      }
+    })
+  }, [connections, activeId])
 
   // PSR-F16 (#113): the lazy-hydrate path mounts with an empty
   // connection map; show a non-interactive placeholder while the
@@ -87,6 +127,7 @@ export const ConnectionSwitcher: React.FC<Props> = ({ onAddRequested }) => {
   return (
     <SwitcherWrap>
       <Dropdown
+        ref={dropdownRef}
         onWaSelect={(e: Event) => {
           // The @lit/react wrapper assigns `value` as a JS property on
           // the wa-dropdown-item element (since `value` is on the

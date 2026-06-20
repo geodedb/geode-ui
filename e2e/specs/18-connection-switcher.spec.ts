@@ -99,14 +99,28 @@ test.describe('connection switcher', () => {
 
     const menu = page.getByRole('menu').first()
     await expect(menu).toBeVisible()
+
+    // The wa-dropdown popup anchors via async positioning (floating-ui),
+    // so its box settles a frame or two after the menu becomes visible.
+    // Reading boundingBox() immediately can catch a mid-flight position
+    // (observed ~6-7px off before it lands on the trigger's left edge).
+    // Poll both invariants so we assert the SETTLED position rather than
+    // a transient one — the menu's left edge aligns with the trigger's
+    // left edge (≤ 4px tolerance for sub-pixel rounding) and the right
+    // edge stays on-screen.
+    await expect
+      .poll(
+        async () => {
+          const box = await menu.boundingBox()
+          return box ? Math.abs(box.x - triggerBox.x) : Number.POSITIVE_INFINITY
+        },
+        { timeout: 5000 }
+      )
+      .toBeLessThanOrEqual(4)
+
     const menuBox = await menu.boundingBox()
     expect(menuBox).not.toBeNull()
     if (!menuBox) return
-
-    // Menu's left edge aligns with the trigger's left edge (≤ 4px
-    // tolerance for sub-pixel rounding) and the right edge stays on-
-    // screen.
-    expect(Math.abs(menuBox.x - triggerBox.x)).toBeLessThanOrEqual(4)
     expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(360 + 1)
   })
 })

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Geode test-stack entrypoint. Splits the v0.5.15 first-start flow into
-# three deterministic phases:
+# Geode test-stack entrypoint. Splits the geode first-start flow into
+# three deterministic phases (verified against geode v0.7.x):
 #
 #   1. (first run only) `geode auth init --data-dir /data` — creates the
 #      admin user and HMAC chain offline. Captures the random
@@ -50,15 +50,28 @@ if [[ ! -f "$MARKER" ]]; then
     init_out=$(geode auth init --data-dir "$DATA_DIR" 2>&1 || true)
     echo "$init_out" >&2
 
-    # Extract the generated password. Format from auth_init_cli.zig is
-    #   "Generated password: <32-hex>"
-    pw=$(printf '%s\n' "$init_out" \
-        | grep -oE 'Generated password: [a-f0-9]+' \
-        | head -1 \
-        | awk '{print $3}')
+    # Extract the generated bootstrap password.
+    #
+    # geode >=0.7 writes the random bootstrap password to a read-once
+    # file in the data dir (mode 0600) and prints only
+    #   "Bootstrap password written to: <data-dir>/.geode_admin_password"
+    # to stdout — it no longer echoes the secret itself. Read it from
+    # the file. (Older v0.5.x printed "Generated password: <hex>" on
+    # stdout; we keep a fallback parse for that for back-compat.)
+    BOOTSTRAP_PWFILE="${DATA_DIR}/.geode_admin_password"
+    pw=""
+    if [[ -s "$BOOTSTRAP_PWFILE" ]]; then
+        pw=$(tr -d '\r\n' < "$BOOTSTRAP_PWFILE")
+    else
+        pw=$(printf '%s\n' "$init_out" \
+            | grep -oE 'Generated (admin )?password: [a-f0-9]+' \
+            | head -1 \
+            | awk '{print $NF}')
+    fi
 
     if [[ -z "$pw" ]]; then
         echo "[entrypoint] FATAL: auth init produced no admin password" >&2
+        echo "[entrypoint] (looked for ${BOOTSTRAP_PWFILE} and a stdout 'Generated password' line)" >&2
         echo "[entrypoint] auth init output was:" >&2
         echo "$init_out" >&2
         exit 1
