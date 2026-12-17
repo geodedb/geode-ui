@@ -91,7 +91,14 @@ export const GraphViewCytoscape: React.FC<GraphViewCytoscapeProps> = ({
   height = 480,
   fillHeight = false,
 }) => {
-  const { t } = useTranslation()
+  const { t: translate } = useTranslation()
+  // The graph helpers take a plain (key, opts) => string function; react-i18next's TFunction
+  // no longer assigns to it, so adapt it once here.
+  const t = useCallback(
+    (key: string, opts?: Record<string, unknown>): string =>
+      String(translate(key, opts as never)),
+    [translate]
+  )
   const theme = useTheme()
   const ref = useRef<HTMLDivElement>(null)
   const cyRef = useRef<Core | null>(null)
