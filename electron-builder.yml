@@ -74,4 +74,4 @@ nsis:
 # inert — `electron-builder build` (no --publish) does not contact it.
 publish:
   provider: generic
-  url: https://gitlab.com/devnw/codepros/geode/geode-ui/-/releases/${version}/downloads
+  url: https://gitlab.devnw.com/geode/geode-ui/-/releases/${version}/downloads

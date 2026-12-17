@@ -222,7 +222,7 @@ dockers:
   - --label=org.opencontainers.image.title={{.ProjectName}}
   - --label=org.opencontainers.image.revision={{.FullCommit}}
   - --label=org.opencontainers.image.version={{.Version}}
-  - --label=org.opencontainers.image.source=https://gitlab.com/devnw/codepros/geode/geode-ui
+  - --label=org.opencontainers.image.source=https://gitlab.devnw.com/geode/geode-ui
   - --label=org.opencontainers.image.description=Geode UI - admin web UI for the Geode graph database
   - --label=org.opencontainers.image.licenses=Apache-2.0
 
@@ -243,7 +243,7 @@ dockers:
   - --label=org.opencontainers.image.title={{.ProjectName}}
   - --label=org.opencontainers.image.revision={{.FullCommit}}
   - --label=org.opencontainers.image.version={{.Version}}
-  - --label=org.opencontainers.image.source=https://gitlab.com/devnw/codepros/geode/geode-ui
+  - --label=org.opencontainers.image.source=https://gitlab.devnw.com/geode/geode-ui
   - --label=org.opencontainers.image.licenses=Apache-2.0
 
   # --- Alpine images: Docker Hub ---
@@ -370,7 +370,7 @@ nfpms:
   ids:
   - geode-ui
   vendor: CodePros
-  homepage: https://gitlab.com/devnw/codepros/geode/geode-ui
+  homepage: https://gitlab.devnw.com/geode/geode-ui
   maintainer: Geode Team <geode@codepros.dev>
   description: |-
     Geode UI - admin web interface for the Geode graph database.

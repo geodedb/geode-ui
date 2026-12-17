@@ -9,7 +9,7 @@ FROM alpine:3.24
 LABEL org.opencontainers.image.title="geode-ui-alpine" \
       org.opencontainers.image.description="Geode UI (alpine) - admin web UI for the Geode graph database" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      org.opencontainers.image.source="https://gitlab.com/devnw/codepros/geode/geode-ui"
+      org.opencontainers.image.source="https://gitlab.devnw.com/geode/geode-ui"
 
 RUN apk add --no-cache ca-certificates tzdata && \
     addgroup -S -g 10001 geode && \

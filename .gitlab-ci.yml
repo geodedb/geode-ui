@@ -3,15 +3,25 @@
 # SPDX-License-Identifier: Apache-2.0
 
 include:
+  - component: gitlab.devnw.com/platform/ci-catalog/mr-policy@v1.64.2
+    inputs:
+      image: registry.devnw.com/platform/ci-catalog/signing@sha256:405efbbaeddf74d176b399ac470d574eb92e548b2d5481f0897c50c559df798c
+  - project: platform/ci-catalog
+    file: /workflow.yml
+    ref: v1.64.2
   # Standalone secret checks.
-  - component: gitlab.com/devnw/ci-catalog/security-gitleaks@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/security-gitleaks@v1.63.1
 
   # SBOM
-  - component: gitlab.com/devnw/ci-catalog/sbom-generate@aad997d40e358eeef7ec943f761498341c37c724
-  - component: gitlab.com/devnw/ci-catalog/sbom-scan@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-generate@v1.63.1
+    inputs:
+      tags: [container-build, linux, amd64]
+  - component: gitlab.devnw.com/platform/ci-catalog/sbom-scan@v1.63.1
+    inputs:
+      tags: [container-build, linux, amd64]
 
   # Release
-  - component: gitlab.com/devnw/ci-catalog/release-semantic@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/release-semantic@v1.63.1
     inputs:
       release_auth: job_token
 
@@ -21,7 +31,7 @@ include:
   #
   # Pinned to an immutable tag (#127, SRE-189); v1.56+ marks this
   # side-effecting signing job `interruptible: false`.
-  - component: gitlab.com/devnw/ci-catalog/codesign-windows-ssl@aad997d40e358eeef7ec943f761498341c37c724
+  - component: gitlab.devnw.com/platform/ci-catalog/codesign-windows-ssl@v1.63.1
     inputs:
       input_glob: 'release/win/*.exe'
       needs: 'electron:win'
@@ -41,33 +51,25 @@ variables:
   FF_USE_FASTZIP: 'true'
   ARTIFACT_COMPRESSION_LEVEL: 'fast'
   CACHE_COMPRESSION_LEVEL: 'fast'
-  # Docker Hub credentials (set as protected CI variables in GitLab):
-  #   DOCKERHUB_USERNAME — Docker Hub login (e.g., "geodedb")
-  #   DOCKERHUB_TOKEN    — Docker Hub access token (NOT a password)
-  # When unset, goreleaser exports SKIP_DOCKERHUB=true and the dockerhub
-  # image variants are built locally but not pushed.
+  # Docker Hub credentials are read from Bao by the goreleaser jobs
+  # (ci/geode/geode-ui/dockerhub: username, token). When they cannot be read,
+  # goreleaser exports SKIP_DOCKERHUB=true and the dockerhub image variants are
+  # built locally but not pushed.
 
 default:
   interruptible: true
   image: node:${NODE_VERSION}
-  before_script:
-    # Configure GitLab npm registry for @devnw scope
-    - |
-      echo "@devnw:registry=https://gitlab.com/api/v4/packages/npm/" >> ~/.npmrc
-      echo "//gitlab.com/api/v4/packages/npm/:_authToken=${CI_JOB_TOKEN}" >> ~/.npmrc
-  cache:
-    key:
-      files:
-        - package-lock.json
-    paths:
-      - .npm/
-    policy: pull
-  tags:
-    - company
-    - linux
-    # Native artifacts are built for AMD64. Electron's other platforms set
-    # their own runner tags.
-    - amd64
+  tags: [company, linux, amd64]
+
+# The shared mr-policy gate jobs must not inherit a cache, so it is not in
+# `default:`; the Node jobs take this pull-only cache explicitly.
+.npm_pull_cache: &npm_pull_cache
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+  policy: pull
 
 stages:
   - install
@@ -93,7 +95,7 @@ install:
   # `install` sometimes ran on the ARM lab runner, and unit-tests on x86
   # then failed with "Preset ts-jest not found" (the arm64 resolver
   # binding cannot load).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: install
   script:
     - npm ci
@@ -124,9 +126,10 @@ install:
 # ============================================================================
 
 typecheck:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: lint
   needs: ['install']
   script:
@@ -137,9 +140,10 @@ typecheck:
     - if: $CI_COMMIT_TAG
 
 eslint:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: lint
   needs: ['install']
   script:
@@ -150,9 +154,10 @@ eslint:
     - if: $CI_COMMIT_TAG
 
 prettier:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: lint
   needs: ['install']
   script:
@@ -167,9 +172,10 @@ prettier:
 # the same enforcement contract, so a contributor who skips the
 # pre-commit hook still blocks at MR time.
 audit-ratchets:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: lint
   needs: ['install']
   script:
@@ -192,9 +198,10 @@ audit-ratchets:
 # module + `node` lib types), the electron sources type-check cleanly,
 # and the job is a real gate — no longer allow_failure.
 electron-typecheck:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: lint
   needs: ['install']
   script:
@@ -209,6 +216,7 @@ electron-typecheck:
 # pre-commit hook of the same name runs locally; this job mirrors it at
 # MR time so a contributor who skipped pre-commit still blocks here.
 ci-pins-check:
+  tags: [container-build, linux, amd64]
   interruptible: true
   stage: lint
   needs: []
@@ -227,6 +235,7 @@ ci-pins-check:
 # pre-commit still blocks here if src/api/serverErrorCodes.ts names a
 # code that internal/server/errorcodes.go no longer declares.
 error-codes-check:
+  tags: [container-build, linux, amd64]
   interruptible: true
   stage: lint
   needs: []
@@ -246,9 +255,10 @@ error-codes-check:
 # ============================================================================
 
 unit-tests:
+  cache: *npm_pull_cache
   interruptible: true
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: test
   needs: ['install']
   script:
@@ -274,10 +284,11 @@ unit-tests:
 # ============================================================================
 
 build:
+  cache: *npm_pull_cache
   interruptible: true
   # Required dependencies above also run on tags so release pipelines can start.
   # Same architecture as `install` (see there).
-  tags: [company, linux, x86]
+  tags: [company, linux, amd64]
   stage: build
   needs:
     - job: install
@@ -301,22 +312,57 @@ build:
     - if: $CI_COMMIT_TAG
 
 # ============================================================================
-# PAGES STAGE - Deploy to GitLab Pages
+# PAGES STAGE - Deploy to Cloudflare Pages
 # ============================================================================
 
-pages:
+# Cloudflare Pages credentials come from Bao over the job's GitLab ID token (JWT login); the catalog
+# cloudflare-pages-deploy component uses job-level `secrets:`, which gitlab.devnw.com rejects.
+# The values are exported only inside the job script and never echoed.
+.cf_login:
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: https://bao.devnw.com
+  variables:
+    VAULT_ADDR: https://bao.devnw.com
+    VAULT_AUTH_PATH: gitlab-devnw-jwt
+    VAULT_AUTH_ROLE: ci-geode-ui
+    VAULT_MOUNT: devnw
+    VAULT_SECRET_PATH: ci/geode/geode-ui/cloudflare
+  script:
+    - |
+      set -eu
+      set +x
+      json_field() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=process.argv[1].split(".").reduce((o,k)=>o&&o[k],JSON.parse(s));if(v==null){process.exit(1)}process.stdout.write(String(v))})' "$1"; }
+      printf '{"role":"%s","jwt":"%s"}' "$VAULT_AUTH_ROLE" "$VAULT_ID_TOKEN" |
+        curl -fsS --request POST --data @- "$VAULT_ADDR/v1/auth/${VAULT_AUTH_PATH}/login" > vault-login.json
+      VAULT_TOKEN=$(json_field auth.client_token < vault-login.json)
+      rm -f vault-login.json
+      printf 'header = "X-Vault-Token: %s"\n' "$VAULT_TOKEN" |
+        curl -fsS -K - "$VAULT_ADDR/v1/${VAULT_MOUNT}/data/${VAULT_SECRET_PATH}" > vault-secret.json
+      CLOUDFLARE_API_TOKEN=$(json_field data.data.api_token < vault-secret.json)
+      CLOUDFLARE_ACCOUNT_ID=$(json_field data.data.account_id < vault-secret.json)
+      rm -f vault-secret.json
+      export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+
+# Uploads the SPA to the Cloudflare Pages project geode-ui on the default branch only.
+# The project's production branch is main, so the upload is labelled main whatever the
+# repository's default branch is called.
+cloudflare-pages-deploy:
+  extends: .cf_login
   interruptible: false
   stage: pages
+  image: node:${NODE_VERSION}
+  tags: [company, linux, amd64]
   needs: ['build']
   before_script: []
   cache: []
   script:
     - test -s internal/ui/dist/index.html
-  pages:
-    publish: internal/ui/dist
+    - !reference [.cf_login, script]
+    - npx wrangler pages deploy internal/ui/dist --project-name=geode-ui --branch=main --commit-dirty=true
   environment:
     name: production
-    url: $CI_PAGES_URL
+    url: https://geode-ui.pages.dev
   rules:
     # A scheduled pipeline (e.g. the weekly extended fuzz, SRE-178) is not a
     # release event: never deploy or push an image from one.
@@ -334,7 +380,7 @@ pages:
 
 .go_defaults: &go_defaults
   image: golang:1.27.3-alpine
-  tags: [company, linux, x86]
+  tags: [container-build, linux, amd64]
   variables:
     GOEXPERIMENT: jsonv2
     GOTOOLCHAIN: go1.27.3
@@ -536,6 +582,7 @@ bench-gate:
 # context is the parent of geode-ui/ (see deploy/Dockerfile header), so CI
 # copies the checkout into a temporary parent dir.
 docker:build:
+  tags: [container-build, linux, amd64]
   interruptible: false
   stage: build
   image: docker:29
@@ -590,7 +637,7 @@ e2e:playwright:
   # x86 only: the Geode release image the stack runs is amd64-only, and the
   # ARM lab runner (which also carries company/linux) has no reachable dind
   # daemon ("Cannot connect to the Docker daemon at tcp://docker:2375").
-  tags: [company, linux, x86]
+  tags: [container-build, linux, amd64]
   services:
     - docker:29-dind
   variables:
@@ -680,7 +727,7 @@ security-gitleaks:
 #     allow_failure: true so a flaky goreleaser run doesn't block main.
 #
 #   • goreleaser:release — runs only on git tags matching v*. Pushes to
-#     Docker Hub when DOCKERHUB_USERNAME + DOCKERHUB_TOKEN are set.
+#     Docker Hub when the Bao credentials are readable.
 #     Hard-blocks on failure.
 #
 # Both jobs install pinned goreleaser via tarball download (no
@@ -690,10 +737,7 @@ security-gitleaks:
   image: golang:${GO_VERSION}
   services:
     - docker:29-dind
-  tags:
-    - company
-    - linux
-    - x86
+  tags: [container-build, linux, amd64]
   cache: *go_job_cache
   variables:
     DOCKER_HOST: tcp://docker:2375
@@ -701,6 +745,14 @@ security-gitleaks:
     DOCKER_BUILDKIT: '1'
     GIT_DEPTH: '0'
     GORELEASER_FORCE_TOKEN: gitlab
+    VAULT_ADDR: https://bao.devnw.com
+    VAULT_AUTH_PATH: gitlab-devnw-jwt
+    VAULT_AUTH_ROLE: ci-geode-ui
+    VAULT_MOUNT: devnw
+    VAULT_SECRET_PATH: ci/geode/geode-ui/dockerhub
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: https://bao.devnw.com
   before_script:
     # The build job supplies the SPA; GoReleaser only compiles/packages it.
     - apk add --no-cache curl git bash tar xz coreutils jq docker-cli docker-cli-buildx
@@ -730,18 +782,31 @@ security-gitleaks:
     # below uses the push-capable CI job token from `docker login`.
     - unset DOCKER_AUTH_CONFIG
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-    # Optional Docker Hub login. SKIP_DOCKERHUB="true" silences the
-    # dockerhub image variants when credentials aren't present.
+    # Optional Docker Hub login. The credentials live in Bao (ci/geode/geode-ui/dockerhub, fields
+    # username and token) and are read over the job's GitLab ID token; no CI/CD variable holds them.
+    # SKIP_DOCKERHUB="true" silences the dockerhub image variants when they are not available.
     - |
       export SKIP_DOCKERHUB=true
-      if [ -n "${DOCKERHUB_USERNAME:-}" ] && [ -n "${DOCKERHUB_TOKEN:-}" ]; then
-        if echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin; then
-          export SKIP_DOCKERHUB=false
-          echo "✓ Docker Hub login successful (will push to docker.io/geodedb/geode-ui)"
-        else
-          echo "⚠ Docker Hub login failed — keeping SKIP_DOCKERHUB=true"
+      set +x
+      if [ -n "${VAULT_ID_TOKEN:-}" ] &&
+         printf '{"role":"%s","jwt":"%s"}' "$VAULT_AUTH_ROLE" "$VAULT_ID_TOKEN" |
+           curl -fsS --request POST --data @- "$VAULT_ADDR/v1/auth/${VAULT_AUTH_PATH}/login" > vault-login.json 2>/dev/null; then
+        VAULT_TOKEN=$(jq -r .auth.client_token vault-login.json); rm -f vault-login.json
+        if printf 'header = "X-Vault-Token: %s"\n' "$VAULT_TOKEN" |
+             curl -fsS -K - "$VAULT_ADDR/v1/${VAULT_MOUNT}/data/${VAULT_SECRET_PATH}" > vault-secret.json 2>/dev/null; then
+          DOCKERHUB_USERNAME=$(jq -r .data.data.username vault-secret.json)
+          DOCKERHUB_TOKEN=$(jq -r .data.data.token vault-secret.json)
+          rm -f vault-secret.json
+          if echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin; then
+            export SKIP_DOCKERHUB=false
+            echo "Docker Hub login successful (will push to docker.io/geodedb/geode-ui)"
+          else
+            echo "Docker Hub login failed, keeping SKIP_DOCKERHUB=true"
+          fi
+          unset DOCKERHUB_USERNAME DOCKERHUB_TOKEN VAULT_TOKEN
         fi
       fi
+      rm -f vault-login.json vault-secret.json
       echo "SKIP_DOCKERHUB=$SKIP_DOCKERHUB" > /tmp/dockerhub.env
     # Buildx for multi-arch image assembly.
     - docker buildx create --name multiarch --driver docker-container --use 2>/dev/null || docker buildx use multiarch 2>/dev/null
@@ -835,6 +900,7 @@ goreleaser:release:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/'
 
 electron:linux:
+  tags: [container-build, linux, amd64]
   extends: .electron-base
   image: node:${NODE_VERSION}
   script:
@@ -897,9 +963,10 @@ electron:win:
 # job has full control over asset link names + descriptions.
 
 release:publish:
+  tags: [container-build, linux, amd64]
   interruptible: false
   stage: publish
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  image: registry.devnw.com/geode/geode-ui/release-cli@sha256:3f52d526f48e8d10625c722fa6d6423ee82aadeae1b1aa91f07b62551d96dacf
   needs:
     - job: goreleaser:release
       artifacts: true
@@ -981,22 +1048,3 @@ release:publish:
       attached as a job artifact.
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/'
-
-workflow:
-  # SRE-172: a newer commit on the same ref cancels the superseded pipeline's
-  # interruptible (validation) jobs. Release/deploy jobs stay non-interruptible.
-  auto_cancel:
-    on_job_failure: all
-    on_new_commit: interruptible
-  # An open MR owns push validation; other pipeline sources stay admitted.
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    # Required failures stop remaining work for every admitted pipeline source.
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-      auto_cancel:
-        on_job_failure: all
-    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH'
-      auto_cancel:
-        on_job_failure: all
-    - when: always

@@ -2,8 +2,8 @@
 #
 # Geode engine image for the geode-ui e2e test stack.
 #
-# Based on the published Geode release image (registry.gitlab.com/devnw/
-# codepros/geode/geode), pinned by digest. 0.8.22 is the newest release
+# Based on the published Geode release image (docker.io/geodedb/geode,
+# the same digest the gitlab.com registry served), pinned by digest. 0.8.22 is the newest release
 # image; the geodedb.com/geode 0.2.x Go driver this UI uses targets engine
 # 0.8.18 and later. Older e2e stacks built geode v0.5.15 from source with
 # Zig. That engine leaks every connection the 0.2 driver opens and
@@ -16,7 +16,7 @@
 #
 # Build (run from geode-ui/):
 #   docker build -f deploy/geode/Dockerfile.geode -t geode:e2e deploy/geode
-FROM registry.gitlab.com/devnw/codepros/geode/geode:0.8.27@sha256:2c5a9b856ab7ba4b12e6bc88786a663c3321270eec308bde5f8f9028fa69bb85
+FROM geodedb/geode:0.8.27@sha256:2c5a9b856ab7ba4b12e6bc88786a663c3321270eec308bde5f8f9028fa69bb85
 
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
