@@ -359,7 +359,7 @@ cloudflare-pages-deploy:
   script:
     - test -s internal/ui/dist/index.html
     - !reference [.cf_login, script]
-    - npx wrangler pages deploy internal/ui/dist --project-name=geode-ui --branch=main --commit-dirty=true
+    - npx --yes wrangler@4.171.1 pages deploy internal/ui/dist --project-name=geode-ui --branch=main --commit-dirty=true
   environment:
     name: production
     url: https://geode-ui.pages.dev
