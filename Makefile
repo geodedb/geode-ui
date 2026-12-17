@@ -1,6 +1,6 @@
 SHELL := /usr/bin/env bash
 GOEXPERIMENT ?= jsonv2
-GOTOOLCHAIN ?= go1.27.3
+GOTOOLCHAIN ?= go1.27.5
 GOENV := GOEXPERIMENT=$(GOEXPERIMENT) GOTOOLCHAIN=$(GOTOOLCHAIN)
 GOLANGCI_LINT ?= python3 scripts/golangci-lint.py
 BIN := bin/geode-ui

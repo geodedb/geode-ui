@@ -42,7 +42,7 @@ include:
 
 variables:
   NODE_VERSION: '24.21.0'
-  GO_VERSION: '1.27.3-alpine'
+  GO_VERSION: '1.27.5-alpine'
   GOCACHE: '$CI_PROJECT_DIR/.cache/go-build'
   GOMODCACHE: '$CI_PROJECT_DIR/.cache/go-mod'
   GOLANGCI_LINT_CACHE: '$CI_PROJECT_DIR/.cache/golangci-lint'
@@ -379,18 +379,18 @@ cloudflare-pages-deploy:
 # install/lint/test/build stages declared above.
 
 .go_defaults: &go_defaults
-  image: golang:1.27.3-alpine
+  image: golang:1.27.5-alpine
   tags: [container-build, linux, amd64]
   variables:
     GOEXPERIMENT: jsonv2
-    GOTOOLCHAIN: go1.27.3
+    GOTOOLCHAIN: go1.27.5
     CGO_ENABLED: "0"
   before_script: []
   # Each job publishes its own cache to avoid concurrent writers replacing
   # one another's compiler/tool entries. Go content-addresses build entries.
   cache: &go_job_cache
     key:
-      prefix: go-1.27.3-linux-amd64-$CI_JOB_NAME
+      prefix: go-1.27.5-linux-amd64-$CI_JOB_NAME
       files: [go.sum]
     paths:
       - .cache/go-mod/
@@ -451,7 +451,7 @@ go:test:
       artifacts: true
   variables:
     GOEXPERIMENT: jsonv2
-    GOTOOLCHAIN: go1.27.3
+    GOTOOLCHAIN: go1.27.5
     # -race needs cgo (and a C toolchain); the shared defaults disable it
     # for static builds.
     CGO_ENABLED: "1"
@@ -485,7 +485,7 @@ go:fuzz:
   timeout: 1h
   variables:
     GOEXPERIMENT: jsonv2
-    GOTOOLCHAIN: go1.27.3
+    GOTOOLCHAIN: go1.27.5
     CGO_ENABLED: "0"
     FUZZ_SHORT_TIME: "200x"
     FUZZ_EXTENDED_TIME: "10m"
